@@ -180,6 +180,11 @@
   <!-- Toast -->
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-xl"></div>
 
+  <!-- Mobile Edge-Swipe Back Indicator (Left & Right Screen Edges) -->
+  <div id="edgeSwipeIndicator" aria-hidden="true" class="fixed top-1/2 -translate-y-1/2 z-50 pointer-events-none hidden items-center justify-center w-11 h-11 rounded-full bg-slate-900/85 dark:bg-slate-100/90 text-white dark:text-slate-900 shadow-lg backdrop-blur-sm transition-colors duration-150">
+    <svg id="edgeSwipeArrow" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+  </div>
+
   <!-- Top Sticky Shell (Matches Reference Screenshot 3-Row Compact Header) -->
   <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
     <!-- Row 1: Brand + Paper Selector Dropdown + Account / Answer Sheet / Theme -->
@@ -204,7 +209,7 @@
           <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path stroke-linecap="round" d="M8 8h8M8 12h8M8 16h5"/></svg>
           <span>答題卡</span>
         </button>
-        <button id="themeToggleBtn" type="button" aria-label="切換深淺色模式" class="touch-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-amber-300 flex items-center gap-1.5 transition shrink-0 whitespace-nowrap"></button>
+        <button id="themeToggleBtn" type="button" title="切換深淺色模式" aria-label="切換深淺色模式" class="touch-btn w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-amber-300 flex items-center justify-center transition shrink-0"></button>
       </div>
     </div>
 
@@ -639,9 +644,7 @@
       }
       function syncThemeIcon() {
         const isDark = document.documentElement.classList.contains('dark');
-        document.getElementById('themeToggleBtn').innerHTML = isDark
-          ? ICONS.sun + '<span>淺色</span>'
-          : ICONS.moon + '<span>深色</span>';
+        document.getElementById('themeToggleBtn').innerHTML = isDark ? ICONS.sun : ICONS.moon;
       }
 
       let toastTimer = null;
@@ -1749,7 +1752,7 @@
       });
 
       document.getElementById('headerAccountBtn').addEventListener('click', () => {
-        document.getElementById('shareUrlInput').value = `${location.href.split('#')[0]}#paper=${state.paperFilter}`;
+        document.getElementById('shareUrlInput').value = `${location.protocol.startsWith('http') ? location.href.split('#')[0] : 'https://laukawa0112.github.io/english/'}#paper=${state.paperFilter}`;
         syncAccountUI();
         const m = document.getElementById('shareModal');
         m.classList.remove('hidden'); m.classList.add('flex');
@@ -1797,7 +1800,7 @@
       document.getElementById('copyCustomLinkBtn').addEventListener('click', () => {
         const cfg = getCustomConfig();
         const params = new URLSearchParams({ custom: '1', p: cfg.papers.join(','), t: cfg.types.join(','), n: String(cfg.count), m: String(cfg.time), s: cfg.source, mode: cfg.mode });
-        copyText(`${location.href.split('#')[0]}#${params.toString()}`, '已複製自定組卷連結！');
+        copyText(`${location.protocol.startsWith('http') ? location.href.split('#')[0] : 'https://laukawa0112.github.io/english/'}#${params.toString()}`, '已複製自定組卷連結！');
       });
 
       function translateFirebaseErr(err) {
@@ -1946,7 +1949,7 @@
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = `jae_english_backup_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.json`;
+        a.href = url; a.download = `english_backup_${new Date().toISOString().slice(0, 10).replace(/-/g, '')}.json`;
         document.body.appendChild(a); a.click(); document.body.removeChild(a);
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         showToast('已匯出本機離線備份檔 (.json)！');
@@ -2041,6 +2044,158 @@
           state.paperFilter = params.get('paper');
         }
       }
+
+      // Mobile Left & Right Screen-Edge Swipe-Back Gesture
+      (function initEdgeSwipeBack() {
+        const EDGE_ZONE = 36;      // px from left or right screen edge
+        const TRIGGER_PX = 64;     // inward swipe distance to trigger back
+        const ind = document.getElementById('edgeSwipeIndicator');
+        const arrow = document.getElementById('edgeSwipeArrow');
+        let startX = 0, startY = 0, side = null, tracking = false, ready = false;
+
+        function resetIndicator() {
+          tracking = false;
+          side = null;
+          ready = false;
+          if (ind) {
+            ind.classList.add('hidden');
+            ind.classList.remove('flex', 'bg-blue-600', 'dark:bg-blue-500', 'text-white');
+            ind.style.left = '';
+            ind.style.right = '';
+            ind.style.transform = '';
+            ind.style.opacity = '';
+          }
+        }
+
+        function performEdgeBack() {
+          // 1. Close any open modal first
+          for (const mid of ['navSheetModal', 'shareModal', 'customModal']) {
+            const m = document.getElementById(mid);
+            if (m && !m.classList.contains('hidden')) {
+              m.classList.add('hidden');
+              m.classList.remove('flex');
+              showToast('已關閉視窗');
+              return;
+            }
+          }
+          // 2. Exit study list view back to single-question view
+          if (state.studyView) {
+            state.studyView = false;
+            render();
+            showToast('已返回單題刷題');
+            return;
+          }
+          // 3. In Mock Exam: exit result / active exam back to mock menu
+          if (state.modeTab === 'mock' && state.examSession) {
+            if (state.examSession.showResult) {
+              state.examSession = null;
+              render();
+              showToast('已返回模擬考選單');
+              return;
+            }
+            if (state.examSession.idx > 0) {
+              clearAutoNext();
+              state.navDir = 'prev';
+              state.examSession.idx--;
+              render();
+              return;
+            }
+            stopExamTimer();
+            state.examSession = null;
+            render();
+            showToast('已離開模擬考');
+            return;
+          }
+          // 4. In practice / random / wrong / bookmarks: go to previous question if possible
+          if (['seq', 'random', 'wrong', 'bookmarks'].includes(state.modeTab) && state.idx > 0) {
+            clearAutoNext();
+            state.navDir = 'prev';
+            state.idx--;
+            render();
+            return;
+          }
+          // 5. Otherwise return to default 順序練習 tab
+          if (state.modeTab !== 'seq') {
+            state.modeTab = 'seq';
+            state.studyView = false;
+            rebuildQueue();
+            render();
+            showToast('已返回順序練習');
+          }
+        }
+
+        document.addEventListener('touchstart', e => {
+          if (!e.touches || e.touches.length !== 1) { resetIndicator(); return; }
+          const t = e.touches[0];
+          const tag = (e.target && e.target.tagName) || '';
+          if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+          const vw = window.innerWidth || document.documentElement.clientWidth;
+          if (t.clientX <= EDGE_ZONE) {
+            side = 'left';
+          } else if (t.clientX >= vw - EDGE_ZONE) {
+            side = 'right';
+          } else {
+            return;
+          }
+          startX = t.clientX;
+          startY = t.clientY;
+          tracking = true;
+          ready = false;
+        }, { passive: true });
+
+        document.addEventListener('touchmove', e => {
+          if (!tracking || !e.touches || e.touches.length !== 1) return;
+          const t = e.touches[0];
+          const dx = t.clientX - startX;
+          const dy = t.clientY - startY;
+          const inward = side === 'left' ? dx : -dx;
+
+          // Cancel if scrolling vertically or swiping outward
+          if (Math.abs(dy) > Math.abs(inward) && Math.abs(dy) > 14) {
+            resetIndicator();
+            return;
+          }
+          if (inward <= 8) {
+            if (ind) ind.classList.add('hidden');
+            ready = false;
+            return;
+          }
+
+          const progressRatio = Math.min(1, inward / TRIGGER_PX);
+          ready = inward >= TRIGGER_PX && inward > Math.abs(dy) * 1.35;
+
+          if (ind && arrow) {
+            ind.classList.remove('hidden');
+            ind.classList.add('flex');
+            const offset = Math.min(28, 6 + progressRatio * 22);
+            if (side === 'left') {
+              ind.style.left = offset + 'px';
+              ind.style.right = '';
+              arrow.style.transform = 'rotate(0deg)';
+            } else {
+              ind.style.right = offset + 'px';
+              ind.style.left = '';
+              arrow.style.transform = 'rotate(180deg)';
+            }
+            ind.style.opacity = String(0.35 + progressRatio * 0.65);
+            ind.style.transform = `translateY(-50%) scale(${0.82 + progressRatio * 0.22})`;
+            if (ready) {
+              ind.classList.add('bg-blue-600', 'dark:bg-blue-500', 'text-white');
+            } else {
+              ind.classList.remove('bg-blue-600', 'dark:bg-blue-500', 'text-white');
+            }
+          }
+        }, { passive: true });
+
+        document.addEventListener('touchend', () => {
+          if (!tracking) return;
+          const shouldTrigger = ready;
+          resetIndicator();
+          if (shouldTrigger) performEdgeBack();
+        }, { passive: true });
+
+        document.addEventListener('touchcancel', resetIndicator, { passive: true });
+      })();
 
       // Init
       loadStorage();
