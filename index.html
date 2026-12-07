@@ -22,25 +22,26 @@
   </script>
   <style>
     :root {
-      --bg-page: #F6F8FC;
+      --bg-page: #F3F6FB;
       --bg-card: #FFFFFF;
-      --bg-subtle: #F1F5F9;
+      --bg-subtle: #F8FAFC;
       --border-soft: #E2E8F0;
       --text-main: #0F172A;
       --text-muted: #64748B;
     }
     html.dark {
-      --bg-page: #090D16;
-      --bg-card: #111827;
+      --bg-page: #0B1120;
+      --bg-card: #162032;
       --bg-subtle: #1E293B;
-      --border-soft: #263244;
-      --text-main: #F1F5F9;
+      --border-soft: #2A374D;
+      --text-main: #F8FAFC;
       --text-muted: #94A3B8;
     }
     body {
       background-color: var(--bg-page);
       color: var(--text-main);
       -webkit-font-smoothing: antialiased;
+      transition: background-color 200ms ease, color 200ms ease;
     }
     .card {
       background-color: var(--bg-card);
@@ -98,6 +99,80 @@
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    /* Micro-interactions & Motion Polish */
+    @keyframes qSlideNext {
+      from { opacity: 0; transform: translateX(14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes qSlidePrev {
+      from { opacity: 0; transform: translateX(-14px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes qFadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes optCorrectPop {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.015); }
+      100% { transform: scale(1); }
+    }
+    @keyframes optWrongShake {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-5px); }
+      48% { transform: translateX(4px); }
+      74% { transform: translateX(-3px); }
+    }
+    @keyframes expReveal {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes toastRise {
+      from { opacity: 0; transform: translate(-50%, 10px) scale(0.97); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+    @keyframes starPop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.28); }
+      100% { transform: scale(1); }
+    }
+    @keyframes autoNextDrain {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    .anim-next { animation: qSlideNext 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-prev { animation: qSlidePrev 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-fade { animation: qFadeUp 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-correct { animation: optCorrectPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-wrong { animation: optWrongShake 300ms ease-in-out both; }
+    .anim-exp { animation: expReveal 220ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-modal { animation: modalPop 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-toast { animation: toastRise 200ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .anim-star { animation: starPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .opt-card {
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+    }
+    .opt-card:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
+    }
+    .opt-card:not(:disabled):active {
+      transform: scale(0.992);
+    }
+    .autonext-bar {
+      transform-origin: left center;
+      animation: autoNextDrain var(--an-ms, 450ms) linear forwards;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-next, .anim-prev, .anim-fade, .anim-correct, .anim-wrong, .anim-exp, .anim-modal, .anim-toast, .anim-star, .autonext-bar {
+        animation: none !important;
+      }
+      .opt-card { transition: none !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -106,15 +181,15 @@
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-sm font-medium shadow-xl"></div>
 
   <!-- Top Sticky Shell (Matches Reference Screenshot 3-Row Compact Header) -->
-  <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-950/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800">
+  <header class="sticky top-0 z-30 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
     <!-- Row 1: Brand + Paper Selector Dropdown + Account / Answer Sheet / Theme -->
     <div class="max-w-6xl mx-auto px-4 sm:px-5 pt-2.5 pb-2 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-extrabold text-xs tracking-wider flex items-center justify-center shadow-sm shrink-0">JAE</div>
+        <div class="w-9 h-9 rounded-xl bg-blue-600 text-white font-extrabold text-xs tracking-wider flex items-center justify-center shadow-sm shrink-0">JAE</div>
         <div class="min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <select id="paperDropdown" aria-label="選擇試卷年份" class="bg-transparent font-bold text-sm sm:text-base text-slate-900 dark:text-slate-100 pr-1 focus:outline-none cursor-pointer truncate max-w-[200px] sm:max-w-none"></select>
-            <span id="paperCountPill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-600 dark:bg-blue-950/70 dark:text-blue-300 tabular-nums">470 題 · 2017–2026 真題</span>
+            <span id="paperCountPill" class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-600 border border-blue-200/80 dark:bg-blue-600/20 dark:text-blue-400 dark:border-blue-500/35 tabular-nums">470 題 · 2017–2026 真題</span>
           </div>
           <div class="text-[11px] text-slate-400 dark:text-slate-500 truncate">澳門四高校聯合入學考試（語言科及數學科）· 英文科</div>
         </div>
@@ -129,7 +204,7 @@
           <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path stroke-linecap="round" d="M8 8h8M8 12h8M8 16h5"/></svg>
           <span>答題卡</span>
         </button>
-        <button id="themeToggleBtn" type="button" aria-label="切換深淺色模式" class="touch-btn w-9 h-9 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300 transition shrink-0"></button>
+        <button id="themeToggleBtn" type="button" aria-label="切換深淺色模式" class="touch-btn px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-xs font-semibold text-slate-700 dark:text-amber-300 flex items-center gap-1.5 transition shrink-0 whitespace-nowrap"></button>
       </div>
     </div>
 
@@ -208,6 +283,10 @@
         </div>
       </div>
     </div>
+    <!-- Slim Animated Progress Hairline -->
+    <div class="w-full h-[2.5px] bg-slate-100 dark:bg-slate-900 overflow-hidden">
+      <div id="topProgressBar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-300 ease-out" style="width:0%"></div>
+    </div>
   </header>
 
   <!-- Main Workspace -->
@@ -217,7 +296,7 @@
 
   <!-- Custom Exam Modal -->
   <div id="customModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="card w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="anim-modal card w-full max-w-2xl rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h2 class="text-lg font-bold tracking-tight">自定組卷</h2>
@@ -283,7 +362,7 @@
 
   <!-- Cloud Account & Local Backup Modal (Exact Match to Reference Screenshot) -->
   <div id="shareModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="card w-full max-w-md rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="anim-modal card w-full max-w-md rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <svg class="w-6 h-6 text-slate-400 dark:text-blue-400 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0012 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 000 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96z"/></svg>
@@ -388,7 +467,7 @@
 
   <!-- Answer Sheet / Question Navigator Modal -->
   <div id="navSheetModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="card w-full max-w-xl rounded-2xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
+    <div class="anim-modal card w-full max-w-xl rounded-2xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h2 class="text-base font-bold">答題卡（點擊題號跳轉）</h2>
@@ -520,7 +599,7 @@
         if (!fbUser || !fbDb) return;
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer = setTimeout(() => {
-          fbDb.collection('jae_english_users').doc(fbUser.uid).set({
+          fbDb.collection('users').doc(fbUser.uid).collection('apps').doc('macau_jae_english').set({
             email: fbUser.email || '',
             progress,
             examHistory: examHistory.slice(0, 30),
@@ -559,14 +638,19 @@
         syncThemeIcon();
       }
       function syncThemeIcon() {
-        document.getElementById('themeToggleBtn').innerHTML = document.documentElement.classList.contains('dark') ? ICONS.sun : ICONS.moon;
+        const isDark = document.documentElement.classList.contains('dark');
+        document.getElementById('themeToggleBtn').innerHTML = isDark
+          ? ICONS.sun + '<span>淺色</span>'
+          : ICONS.moon + '<span>深色</span>';
       }
 
       let toastTimer = null;
       function showToast(msg) {
         const el = document.getElementById('toast');
         el.textContent = msg;
-        el.classList.remove('hidden');
+        el.classList.remove('hidden', 'anim-toast');
+        void el.offsetWidth;
+        el.classList.add('anim-toast');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
       }
@@ -619,6 +703,10 @@
         onlyUnseen: false,
         autoNext: false,
         autoNextTimer: null,
+        navDir: 'fade',
+        justAnsweredUid: null,
+        justBookmarkedUid: null,
+        autoNextActiveMs: 0,
         studyView: false,
         studyHideAns: false,
         searchQuery: '',
@@ -805,30 +893,33 @@
             const L = letters[i];
             const isSelected = resp && resp.choice === L;
             const isCorrectOpt = L === q.ans;
-            let rowCls = 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 text-slate-800 dark:text-slate-100';
-            let badgeCls = 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300';
-            let keycapCls = 'border-slate-200 dark:border-slate-700 text-slate-400';
+            let rowCls = 'bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-[#334155] hover:border-blue-500 dark:hover:border-blue-400 text-slate-800 dark:text-slate-100';
+            let badgeCls = 'bg-slate-100 dark:bg-slate-700/80 text-slate-600 dark:text-slate-200';
+            let badgeContent = L;
+            let keycapCls = 'border-slate-200 dark:border-slate-600 text-slate-400';
             if (showFeedback) {
               if (isCorrectOpt) {
-                rowCls = 'bg-emerald-50/80 dark:bg-emerald-950/40 border-2 border-emerald-500 text-emerald-950 dark:text-emerald-100';
-                badgeCls = 'bg-emerald-600 text-white';
-                keycapCls = 'border-emerald-400 text-emerald-600';
+                rowCls = 'bg-emerald-50 dark:bg-emerald-500/15 border-2 border-emerald-500 text-emerald-900 dark:text-emerald-200';
+                badgeCls = 'bg-emerald-500 text-white';
+                badgeContent = '✓';
+                keycapCls = 'border-emerald-400 text-emerald-600 dark:text-emerald-400';
               } else if (isSelected && !isCorrectOpt) {
-                rowCls = 'bg-rose-50/80 dark:bg-rose-950/40 border-2 border-rose-500 text-rose-950 dark:text-rose-100';
-                badgeCls = 'bg-rose-600 text-white';
-                keycapCls = 'border-rose-400 text-rose-600';
+                rowCls = 'bg-red-50 dark:bg-red-500/15 border-2 border-red-500 text-red-900 dark:text-red-200';
+                badgeCls = 'bg-red-500 text-white';
+                badgeContent = '✕';
+                keycapCls = 'border-red-400 text-red-500 dark:text-red-400';
               } else {
-                rowCls = 'bg-white/60 dark:bg-slate-900/50 border border-slate-200/70 dark:border-slate-800 opacity-65';
+                rowCls = 'bg-white/60 dark:bg-[#1E293B]/50 border border-slate-200/70 dark:border-slate-800 opacity-65';
               }
             } else if (isSelected) {
-              rowCls = 'bg-blue-50/80 dark:bg-blue-950/50 border-2 border-blue-600 text-blue-950 dark:text-blue-100';
+              rowCls = 'bg-blue-50 dark:bg-blue-600/20 border-2 border-blue-600 text-blue-950 dark:text-blue-100';
               badgeCls = 'bg-blue-600 text-white';
-              keycapCls = 'border-blue-400 text-blue-600';
+              keycapCls = 'border-blue-400 text-blue-600 dark:text-blue-400';
             }
             return `
-              <button type="button" data-pick-opt="${L}" ${showFeedback ? 'disabled' : ''} class="w-full min-h-[54px] px-4 py-3 rounded-xl text-left flex items-center justify-between gap-3 transition ${rowCls}">
+              <button type="button" data-pick-opt="${L}" ${showFeedback ? 'disabled' : ''} class="opt-card w-full min-h-[54px] px-4 py-3 rounded-xl text-left flex items-center justify-between gap-3 ${rowCls} ${state.justAnsweredUid === q.uid && showFeedback && isCorrectOpt ? 'anim-correct' : ''} ${state.justAnsweredUid === q.uid && showFeedback && isSelected && !isCorrectOpt ? 'anim-wrong' : ''}">
                 <div class="flex items-center gap-3.5 min-w-0">
-                  <span class="w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${badgeCls}">${L}</span>
+                  <span class="w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${badgeCls}">${badgeContent}</span>
                   <span class="text-sm sm:text-[15px] leading-snug">${formatInlineMd(opt)}</span>
                 </div>
                 <span class="hidden sm:inline-flex items-center justify-center w-6 h-6 rounded-md border text-[11px] font-mono shrink-0 ${keycapCls}">${L}</span>
@@ -843,13 +934,7 @@
                 <input id="blankAnswerInput" type="text" value="${escHtml(val)}" ${showFeedback ? 'disabled' : ''} placeholder="輸入原文單字（不區分大小寫）..." class="flex-1 touch-btn px-4 rounded-xl subtle-box text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
                 ${!showFeedback ? `<button id="submitBlankBtn" type="button" class="touch-btn px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">檢查答案</button>` : ''}
               </div>
-              ${showFeedback ? `
-                <div class="p-4 rounded-xl text-sm ${resp && resp.correct ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-300 dark:border-rose-800'}">
-                  <div class="font-bold">${resp && resp.correct ? '回答正確' : '尚未完全吻合官方答案'}</div>
-                  <div class="mt-1">官方接受答案：<strong>${escHtml(q.ans)}</strong></div>
-                  ${q.notAccepted ? `<div class="mt-1 text-xs opacity-90">官方註明不接受：${escHtml(q.notAccepted.join(', '))}</div>` : ''}
-                </div>
-              ` : ''}
+
             </div>
           `;
         } else {
@@ -878,15 +963,37 @@
         let expHtml = '';
         if (showFeedback && q.qtype !== 'oeq') {
           const isOk = resp && resp.correct;
+          const userPick = resp && resp.choice ? resp.choice : '未作答';
+          const catShort = (q.sectionName || '').split('(')[0].trim() || q.sectionCode;
+          let analysisBody = q.exp || '';
+          if (!analysisBody && q.qtype === 'mc' && q.opts) {
+            const ansIdx = ['A', 'B', 'C', 'D'].indexOf(q.ans);
+            const ansText = ansIdx >= 0 ? q.opts[ansIdx] : '';
+            analysisBody = `本題官方標準答案為 ${q.ans} 項（${ansText}）。請對照題幹或左側原文相應語境與關鍵詞進行核對。`;
+          } else if (!analysisBody && q.qtype === 'blank') {
+            analysisBody = `本題官方接受原文單字：${q.ans}${q.notAccepted ? `（注意：不接受 ${q.notAccepted.join('、')}）` : ''}。`;
+          }
           expHtml = `
-            <div class="mt-4 p-4 rounded-xl border ${isOk ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800'} text-sm space-y-1.5">
-              <div class="flex items-center justify-between gap-2 flex-wrap">
-                <span class="font-bold flex items-center gap-1.5 ${isOk ? 'text-emerald-700 dark:text-emerald-300' : 'text-rose-700 dark:text-rose-300'}">
-                  ${isOk ? ICONS.check + ' 答啱咗' : (resp ? ICONS.x + ` 答錯咗（你選了 ${escHtml(resp.choice)}）` : '未作答')}
-                </span>
-                <span class="font-bold text-slate-900 dark:text-slate-100">正確答案：${escHtml(q.ans)}</span>
+            <div class="anim-exp mt-5 p-4 sm:p-5 rounded-2xl border ${isOk ? 'bg-emerald-50/90 dark:bg-emerald-500/12 border-emerald-200 dark:border-emerald-500/35' : 'bg-red-50/90 dark:bg-red-500/12 border-red-200 dark:border-red-500/35'} space-y-3">
+              <div class="flex items-center gap-2 font-bold text-[15px] ${isOk ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}">
+                <span class="inline-flex items-center justify-center shrink-0 ${isOk ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}">${isOk ? ICONS.check : ICONS.x}</span>
+                <span>${isOk ? '回答正確！' : '回答錯誤，看看解析記住它！'}</span>
               </div>
-              ${q.exp ? `<div class="text-slate-700 dark:text-slate-300 leading-relaxed pt-2 border-t border-slate-200/70 dark:border-slate-700/70"><strong>解析：</strong>${escHtml(q.exp)}</div>` : ''}
+
+              <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-[13px] text-slate-600 dark:text-slate-300">
+                <span><strong class="text-slate-800 dark:text-slate-100">標準答案：</strong>${escHtml(q.ans)}</span>
+                <span><strong class="text-slate-800 dark:text-slate-100">你的選擇：</strong>${escHtml(userPick)}</span>
+                <span><strong class="text-slate-800 dark:text-slate-100">試卷出處：</strong>${escHtml(q.paperTitle)} · ${escHtml(q.sectionCode)} 第 ${q.num} 題</span>
+                <span><strong class="text-slate-800 dark:text-slate-100">考點分類：</strong>${escHtml(catShort)}</span>
+              </div>
+
+              <div class="p-4 rounded-xl bg-white dark:bg-[#1E293B] border border-slate-200/80 dark:border-slate-700 border-l-4 border-l-blue-600 dark:border-l-blue-500 space-y-1.5 shadow-sm">
+                <div class="flex items-center gap-1.5 text-xs sm:text-sm font-bold text-blue-600 dark:text-blue-400">
+                  <svg class="w-4 h-4 text-amber-500 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
+                  <span>答案分析</span>
+                </div>
+                <div class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escHtml(analysisBody)}</div>
+              </div>
             </div>
           `;
         }
@@ -895,13 +1002,13 @@
           <div class="${hasPassage ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start' : 'max-w-4xl mx-auto'}">
             ${hasPassage ? `<div class="lg:col-span-5">${passageHtml}</div>` : ''}
             <div class="${hasPassage ? 'lg:col-span-7' : ''}">
-              <div class="card rounded-2xl p-5 sm:p-7">
+              <div class="card rounded-2xl p-5 sm:p-7 relative overflow-hidden ${state.navDir === 'next' ? 'anim-next' : (state.navDir === 'prev' ? 'anim-prev' : (state.navDir === 'fade' ? 'anim-fade' : ''))}">
                 <!-- Card Top Metadata Row (Matches Reference Screenshot!) -->
                 <div class="flex items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800 flex-wrap">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-300">${qtypeLabel}</span>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">${escHtml(q.sectionCode)}</span>
-                    <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 tabular-nums">${escHtml(q.paperTitle)} #${q.num}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-50 text-blue-600 border border-blue-200/80 dark:bg-blue-600/20 dark:text-blue-400 dark:border-blue-500/35">${qtypeLabel}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">${escHtml(q.sectionCode)}</span>
+                    <span class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-500 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 tabular-nums">${escHtml(q.paperTitle)} #${q.num}</span>
                   </div>
 
                   <div class="flex items-center gap-2.5">
@@ -911,7 +1018,7 @@
                       <span>/ ${list.length} 題</span>
                     </div>
                     <button id="toggleBookmarkBtn" type="button" aria-label="收藏此題" class="p-1.5 rounded-xl transition ${isBookmarked ? 'text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40' : 'text-slate-400 hover:text-amber-500 hover:bg-slate-100 dark:hover:bg-slate-800'}">
-                      ${isBookmarked ? ICONS.starFill : ICONS.star}
+                      <span class="inline-flex ${state.justBookmarkedUid === q.uid ? 'anim-star' : ''}">${isBookmarked ? ICONS.starFill : ICONS.star}</span>
                     </button>
                   </div>
                 </div>
@@ -939,6 +1046,7 @@
                         : `<button id="restartQueueBtn" type="button" class="touch-btn px-5 py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-semibold text-sm transition">回到第 1 題</button>`)
                   }
                 </div>
+                ${state.autoNextActiveMs > 0 ? `<div class="absolute bottom-0 left-0 right-0 h-1 bg-emerald-100 dark:bg-emerald-950/60 overflow-hidden"><div class="h-full bg-emerald-500 autonext-bar" style="--an-ms:${state.autoNextActiveMs}ms"></div></div>` : ''}
               </div>
             </div>
           </div>
@@ -1240,15 +1348,18 @@
         // In deferred exam mode advance on any pick; in practice mode advance when correct (pause on wrong to read explanation)
         if (!isDeferredExam && !isCorrect) return;
         const delay = isDeferredExam ? 260 : 450;
+        state.autoNextActiveMs = delay;
         state.autoNextTimer = setTimeout(() => {
           state.autoNextTimer = null;
           if (inExam) {
             if (state.examSession && !state.examSession.showResult && state.examSession.idx === idx && idx < state.examSession.questions.length - 1) {
+              state.navDir = 'next';
               state.examSession.idx++;
               render();
             }
           } else {
             if (state.idx === idx && idx < state.queue.length - 1) {
+              state.navDir = 'next';
               state.idx++;
               render();
             }
@@ -1273,6 +1384,7 @@
           else if (correct === true) delete progress.wrong[q.uid];
           saveProgress();
         }
+        state.justAnsweredUid = q.uid;
         if (q.qtype === 'mc' || q.qtype === 'blank') {
           scheduleAutoNext(inExam, correct === true);
         }
@@ -1346,6 +1458,17 @@
             main.innerHTML = renderQuestionCard(state.queue[state.idx], state.queue, state.idx, state.sessionResponses, false, false);
           }
         }
+        const pb = document.getElementById('topProgressBar');
+        if (pb) {
+          const inEx = state.modeTab === 'mock' && state.examSession && !state.examSession.showResult;
+          const activeList = inEx ? state.examSession.questions : (['seq', 'random', 'wrong', 'bookmarks'].includes(state.modeTab) ? state.queue : []);
+          const activeI = inEx ? state.examSession.idx : state.idx;
+          pb.style.width = activeList.length ? `${Math.round(((activeI + 1) / activeList.length) * 100)}%` : '0%';
+        }
+        state.navDir = 'none';
+        state.justAnsweredUid = null;
+        state.justBookmarkedUid = null;
+        state.autoNextActiveMs = 0;
         bindDynamicEvents();
       }
 
@@ -1372,12 +1495,12 @@
         bindClick('toggleBookmarkBtn', () => {
           const q = list[getIdx()];
           if (progress.bookmarks[q.uid]) delete progress.bookmarks[q.uid];
-          else progress.bookmarks[q.uid] = true;
+          else { progress.bookmarks[q.uid] = true; state.justBookmarkedUid = q.uid; }
           saveProgress();
           render();
         });
-        bindClick('prevQBtn', () => { clearAutoNext(); if (getIdx() > 0) { setIdx(getIdx() - 1); render(); } });
-        bindClick('nextQBtn', () => { clearAutoNext(); if (getIdx() < list.length - 1) { setIdx(getIdx() + 1); render(); } });
+        bindClick('prevQBtn', () => { clearAutoNext(); if (getIdx() > 0) { state.navDir = 'prev'; setIdx(getIdx() - 1); render(); } });
+        bindClick('nextQBtn', () => { clearAutoNext(); if (getIdx() < list.length - 1) { state.navDir = 'next'; setIdx(getIdx() + 1); render(); } });
         bindClick('restartQueueBtn', () => { setIdx(0); render(); });
 
         const jumpInp = document.getElementById('jumpIndexInput');
@@ -1622,6 +1745,7 @@
         const isDark = document.documentElement.classList.toggle('dark');
         try { localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light'); } catch (e) {}
         syncThemeIcon();
+        showToast(isDark ? '已切換至深色模式' : '已切換至淺色模式');
       });
 
       document.getElementById('headerAccountBtn').addEventListener('click', () => {
@@ -1693,7 +1817,7 @@
         const stEl = document.getElementById('cloudSyncStatusText');
         try {
           if (stEl) stEl.textContent = '正在與雲端同步...';
-          const ref = fbDb.collection('jae_english_users').doc(uid);
+          const ref = fbDb.collection('users').doc(uid).collection('apps').doc('macau_jae_english');
           const snap = await ref.get();
           if (snap.exists) {
             const data = snap.data() || {};
@@ -1885,9 +2009,11 @@
           const locked = (!inExam && !!respMap[q.uid]) || (inExam && state.examSession.submitted);
           if (!locked) { handleAnswer(q, keyMap[k], keyMap[k] === q.ans); render(); }
         } else if (e.key === 'ArrowRight' && idx < list.length - 1) {
+          clearAutoNext(); state.navDir = 'next';
           if (inExam) state.examSession.idx++; else state.idx++;
           render();
         } else if (e.key === 'ArrowLeft' && idx > 0) {
+          clearAutoNext(); state.navDir = 'prev';
           if (inExam) state.examSession.idx--; else state.idx--;
           render();
         }
